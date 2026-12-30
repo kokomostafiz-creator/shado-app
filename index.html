@@ -1527,6 +1527,43 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         });
       });
     }
+    // 12. GitHub Releases Auto-Sync (Shado)
+    (async () => {
+      const repo = 'kokomostafiz-creator/shado-app';
+      try {
+        const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`);
+        if (!res.ok) return;
+        const release = await res.json();
+        if (!release || !Array.isArray(release.assets)) return;
+
+        const arm64 = release.assets.find(
+          (a) => a.name && a.name.includes('arm64-v8a') && a.name.toLowerCase().endsWith('.apk')
+        );
+        const arm32 = release.assets.find(
+          (a) => a.name && a.name.includes('armeabi-v7a') && a.name.toLowerCase().endsWith('.apk')
+        );
+        const anyApk = release.assets.find((a) => a.name && a.name.toLowerCase().endsWith('.apk'));
+
+        if (release.tag_name) {
+          document.querySelectorAll('#shado-version-label, [data-shado-version]').forEach((el) => {
+            el.textContent = release.tag_name;
+          });
+        }
+
+        document.querySelectorAll('a[href*="shado-app/releases/"]').forEach((link) => {
+          const href = link.getAttribute('href') || '';
+          if (href.includes('arm64-v8a') && arm64?.browser_download_url) {
+            link.href = arm64.browser_download_url;
+          } else if (href.includes('armeabi-v7a') && arm32?.browser_download_url) {
+            link.href = arm32.browser_download_url;
+          } else if (anyApk?.browser_download_url && href.toLowerCase().endsWith('.apk')) {
+            link.href = anyApk.browser_download_url;
+          } else if (release.html_url && !href.toLowerCase().endsWith('.apk')) {
+            link.href = release.html_url;
+          }
+        });
+      } catch (_) {}
+    })();
   </script>
 
 
